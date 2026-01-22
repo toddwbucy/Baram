@@ -1,20 +1,29 @@
-# Baram: Advanced System Cooling Management Tool
+# Baram: GPU Fan Controller for Datacenter GPUs in ATX Cases
 
-A Linux utility designed to manage fans on datacenter GPUs (like Tesla P40) mounted in ATX cases. Named after the Korean word for wind (바람), Baram provides intelligent, adaptive fan control based on GPU temperature and power consumption.
+> **⚠️ GARAGE LAB NOTICE**
+>
+> This is **not production software**. Baram is a hack for running used datacenter GPUs (Tesla P40, etc.) in consumer ATX cases with DIY cooling solutions.
+>
+> **Target audience:** Garage lab hackers who bought a $200 Tesla P40 on eBay, threw it in an old gaming motherboard, and need to cool it with case fans + a [3D printed fan shroud](https://www.ebay.com/itm/155965387407).
+>
+> **Expect to:** Read the code, tweak settings for your setup, and maybe fix things. This is single-file Python you can hack on, not enterprise software.
+
+---
+
+A Linux utility for managing fans on datacenter GPUs mounted in ATX cases. Named after the Korean word for wind (바람).
 
 ## Overview
 
-Baram is a specialized cooling management tool developed for NVIDIA datacenter GPUs repurposed in consumer ATX cases. It monitors GPU temperature and power via NVML and controls motherboard fan headers via the Linux hwmon interface.
+Baram monitors GPU temperature and power via NVML and controls motherboard fan headers via the Linux hwmon interface. It's designed for NVIDIA datacenter GPUs repurposed in consumer ATX cases with aftermarket cooling.
 
 ### Key Features
 
-- **Automatic hwmon Detection**: Automatically finds compatible fan control interfaces
-- **Dynamic Temperature Control**: Adaptive fan curves based on real-time GPU temperature
-- **Power Spike Detection**: Proactive cooling boost when GPU power consumption spikes
-- **Graceful Shutdown**: Proper signal handling and resource cleanup
-- **Configurable**: Full configuration via file or command line
-- **Systemd Integration**: Production-ready service file included
-- **CSV Logging**: Detailed telemetry logging for analysis
+- **Configurable Fan Curve**: Define your own temp→PWM mapping in the config file
+- **Automatic hwmon Detection**: Finds compatible fan control interfaces
+- **Fan Test Mode**: `--test-fan` ramps fans to help identify which header you're controlling
+- **Power Spike Detection**: Proactive cooling boost when GPU power spikes
+- **Single File**: One Python file you can read and hack on
+- **CSV Logging**: Telemetry logging for tuning your setup
 
 ## Inspiration
 
@@ -45,13 +54,16 @@ git clone https://github.com/r3d91ll/Baram.git
 cd Baram
 
 # Install dependencies
-pip install -r requirements.txt
+pip install pynvml
 
 # List available hwmon devices
-sudo python baram.py --list-hwmon
+sudo python3 baram.py --list-hwmon
+
+# Test which fan a PWM channel controls (ramps fan up and down)
+sudo python3 baram.py --test-fan --hwmon-device hwmon2 --pwm-channel 1
 
 # Run with auto-detection
-sudo python baram.py
+sudo python3 baram.py
 ```
 
 ### System Installation
@@ -74,19 +86,20 @@ sudo systemctl enable --now baram
 
 ```bash
 # Show help
-python baram.py --help
+python3 baram.py --help
 
 # List available hwmon devices and PWM channels
-sudo python baram.py --list-hwmon
+sudo python3 baram.py --list-hwmon
+
+# Test which fan responds to a PWM channel (ramps up and down)
+sudo python3 baram.py --test-fan
+sudo python3 baram.py --test-fan --hwmon-device hwmon2 --pwm-channel 2
 
 # Run with defaults (auto-detect hwmon)
-sudo python baram.py
+sudo python3 baram.py
 
 # Specify GPU index and hwmon device
-sudo python baram.py --gpu-index 0 --hwmon-device hwmon2 --pwm-channel 1
-
-# Override temperature thresholds
-sudo python baram.py --min-temp 35 --max-temp 75
+sudo python3 baram.py --gpu-index 0 --hwmon-device hwmon2 --pwm-channel 1
 ```
 
 ### Command Line Options
@@ -97,11 +110,9 @@ sudo python baram.py --min-temp 35 --max-temp 75
 | `--gpu-index` | GPU index to monitor (0-based) | `0` |
 | `--hwmon-device` | Hwmon device path/name (empty = auto) | Auto-detect |
 | `--pwm-channel` | PWM channel number (1-based) | `1` |
-| `--min-temp` | Minimum temperature threshold (°C) | `40` |
-| `--max-temp` | Maximum temperature threshold (°C) | `80` |
-| `--min-pwm-value` | Minimum PWM value (0-255) | `20` |
-| `--max-pwm-value` | Maximum PWM value (0-255) | `255` |
+| `--min-pwm-value` | Floor PWM value - fan never goes below this | `20` |
 | `--list-hwmon` | List available hwmon devices and exit | - |
+| `--test-fan` | Test mode: ramp fan up/down to identify it | - |
 
 ### Configuration File
 
@@ -127,28 +138,32 @@ sudo systemctl enable baram
 
 ## How It Works
 
-### Temperature-Based Fan Curve
+### Configurable Fan Curve
 
-Baram uses a linear interpolation between temperature thresholds:
+Define your fan curve in `baram.conf`:
 
-| GPU Temp | PWM Range |
+```ini
+# Format: temp1:pwm1, temp2:pwm2, ...
+# PWM values: 0-255 (0=off, 255=full speed)
+fan_curve = 30:0, 40:30, 50:60, 60:90, 70:120, 80:255
+```
+
+Baram linearly interpolates between points. The default curve:
+
+| GPU Temp | PWM Value |
 |----------|-----------|
-| < 30°C | 0-0 |
-| 30-40°C | 0-30 |
-| 40-50°C | 30-60 |
-| 50-60°C | 60-90 |
-| 60-70°C | 90-120 |
-| 70-max°C | 120-255 |
+| ≤30°C | 0 (off) |
+| 40°C | 30 |
+| 50°C | 60 |
+| 60°C | 90 |
+| 70°C | 120 |
+| ≥80°C | 255 (full) |
+
+Tweak to your needs - quieter curves, more aggressive cooling, whatever works for your setup.
 
 ### Power Spike Detection
 
-When GPU power consumption exceeds the threshold for consecutive readings:
-1. Spike counter increments
-2. After `wattage_spike_count` spikes, minimum PWM is raised to `wattage_pwm_value`
-3. When power drops, counter decrements
-4. When counter reaches 0, minimum PWM returns to normal
-
-This provides proactive cooling before temperature rises during heavy GPU loads.
+When GPU power exceeds `wattage_threshold` for consecutive readings, Baram proactively boosts the minimum fan speed before temperature rises. Useful for workloads that spike suddenly.
 
 ## Hardware Setup
 
@@ -210,9 +225,18 @@ sudo python baram.py
 
 ### Wrong Fan Responding
 
-Use `--list-hwmon` to identify the correct device and channel, then specify explicitly:
+Use `--test-fan` to identify which fan responds to which PWM channel:
 ```bash
-sudo python baram.py --hwmon-device /sys/class/hwmon/hwmon3 --pwm-channel 2
+# Test default detected device
+sudo python3 baram.py --test-fan
+
+# Test a specific channel
+sudo python3 baram.py --test-fan --hwmon-device hwmon3 --pwm-channel 2
+```
+
+Then specify the correct device/channel when running:
+```bash
+sudo python3 baram.py --hwmon-device hwmon3 --pwm-channel 2
 ```
 
 ## GPU Load Testing
@@ -233,6 +257,7 @@ For testing cooling performance under load:
 
 ### Known Limitations
 
+- **Single GPU**: Controls one GPU per instance. Multi-GPU? Run multiple instances with different configs.
 - hwmon paths (`/sys/class/hwmon/hwmonN`) can change between boots
 - Some motherboards require specific kernel modules
 - Virtual machines may not expose hwmon interfaces
