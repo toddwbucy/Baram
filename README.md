@@ -27,9 +27,11 @@ Baram monitors GPU temperature and power via NVML and controls motherboard fan h
 
 ## Inspiration
 
-Why does this project exits? I found a cheap Nvidia P40 on ebay and all I had was an old AM4 gammer system to test it our on. So I threw it in the spare 8x slot and figured out a way to cool it while keeping teh noise at a reasonable level.
+Why does this project exits? I found a cheap Nvidia P40 on ebay and all I had was an old AM4 gammer system to test it out on. So I threw it in the spare 8x slot and figured out a way to cool it while keeping the noise at a reasonable level.
 
-The solution: Position the GPU's intake directly in front of the ATX case's intake fans, providing fresh air directly to the GPU rather than pre-warmed air from CPU cooling. This not only enhanced cooling efficiency but also significantly reduced noise levels.
+The solution: Purchas a 3d printed mount for a couple of 15k brushless fans thus simulating the forced air cooling that datacenter GPUs are built for. The primary motivation for creating the script was to reduce the roar of the fans to some tollerable level when the GPU was not active.
+
+fan shroud link: https://www.ebay.com/itm/285553499460?_skw=Nvidia+Tesla+40mm+Fan+Kit&itmmeta=01KFVHWVGEJ0HTX72EH18TTS7Z&hash=item427c509d44:g:UEIAAOSwWAhlbNic&itmprp=enc%3AAQALAAAA8O7PUuNWmJ%2B%2BUShgI9tQz%2Fo7n1Xw71nlBLwWmaTwShgV7PGPlY9ykCIlxYiK9zbicqLSEPJ40OGO6KwQ7qBTsPy6ztvV55asA%2FFsecI0XwJ%2Fj7SR69iqjKa6CHVGgis5u9jNfrVcDD7VkAcfrDB32gpMbEX0Q8a9kFYgi0s1Av4rT9gps1J8iRF6VZ1Oh00nhNDGKPOCNbg57wga%2BGNGyae4cEaHGV%2BnTYuExZWSNq3Naka1EgMEbwaapFPPALzU5kffw8ywT7kzDmod4CuAPtKLjhkUy%2BbmRntr9BfBFPtc1hv4J9Qqq3mflxZ1WwHF1g%3D%3D%7Ctkp%3ABFBMsrjz8f5m
 
 ## Requirements
 
