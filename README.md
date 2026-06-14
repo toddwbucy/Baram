@@ -6,7 +6,7 @@
 >
 > **Target audience:** Garage lab hackers who bought a $200 Tesla P40 on eBay, threw it in an old gaming motherboard, and need to cool it with case fans + a [3D printed fan shroud](https://www.ebay.com/itm/155965387407).
 >
-> **Expect to:** Read the code, tweak settings for your setup, and maybe fix things. This is single-file Python you can hack on, not enterprise software.
+> **Expect to:** Read the code, tweak settings for your setup, and maybe fix things. This is single-file Python you can hack on, not enterprise software. This is a good starting point not the final solution to your cooling problem.
 
 ---
 
